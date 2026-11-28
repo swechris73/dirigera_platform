@@ -35,6 +35,7 @@ process_events_from = {
     "light"           :     ["isOn", "lightLevel", "colorTemperature", "colorHue", "colorSaturation", "customName"],
     "openCloseSensor" :     ["isOpen","batteryPercentage","customName"],
     "waterSensor"     :     ["waterLeakDetected","batteryPercentage","customName"],
+    "thermostat"      :     ["thermostatLocalTemperature","thermostatTemperatureSetPoint","windowOpen","batteryPercentage","customName"],
     "blinds"          :     ["blindsCurrentLevel","batteryPercentage","customName"],
     "lightSensor"     :     ["illuminance","batteryPercentage","customName"],
     "environmentSensor":    [   "currentTemperature",

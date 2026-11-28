@@ -90,6 +90,21 @@ class HubX(Hub):
         sensors = list(filter(lambda x: x["deviceType"] in ("motionSensor", "occupancySensor"), devices))
         return [dict_to_motion_sensor_x(sensor, self) for sensor in sensors]
 
+    def get_thermostats(self) -> List[ThermostatX]:
+        """
+        Fetches all thermostats (IKEA LILJEBAGGE). The hub reports type "unknown"
+        for these, so we have to filter on deviceType instead.
+        """
+        devices = self.get("/devices")
+        thermostats = list(filter(lambda x: x["deviceType"] == "thermostat", devices))
+        return [dict_to_thermostat_x(t, self) for t in thermostats]
+
+    def get_thermostat_by_id(self, id_: str) -> ThermostatX:
+        thermostat = self._get_device_data_by_id(id_)
+        if thermostat["deviceType"] != "thermostat":
+            raise ValueError("Device is not a Thermostat")
+        return dict_to_thermostat_x(thermostat, self)
+
     def get_motion_sensor_by_id(self, id_: str) -> MotionSensorX:
         """
         Fetches a motion sensor by ID.
@@ -188,3 +203,40 @@ def dict_to_motion_sensor_x(
     data: Dict[str, Any], dirigera_client: AbstractSmartHomeHub
 ) -> MotionSensorX:
     return MotionSensorX(dirigeraClient=dirigera_client, **data)
+
+
+# Thermostat patch for LILJEBAGGE (Matter over Thread, deviceType "thermostat")
+class ThermostatAttributesX(Attributes):
+    battery_percentage: Optional[int] = None
+    thermostat_local_temperature: Optional[float] = None
+    thermostat_temperature_set_point: Optional[float] = None
+    window_open: Optional[bool] = None
+
+
+class ThermostatX(Device):
+    dirigera_client: AbstractSmartHomeHub
+    attributes: ThermostatAttributesX
+
+    def reload(self) -> "ThermostatX":
+        data = self.dirigera_client.get(route=f"/devices/{self.id}")
+        return ThermostatX(dirigeraClient=self.dirigera_client, **data)
+
+    def set_target_temperature(self, temperature: float) -> None:
+        if "thermostatTemperatureSetPoint" not in self.capabilities.can_receive:
+            raise AssertionError("This thermostat does not support setting the target temperature")
+        data = [{"attributes": {"thermostatTemperatureSetPoint": temperature}}]
+        self.dirigera_client.patch(route=f"/devices/{self.id}", data=data)
+        self.attributes.thermostat_temperature_set_point = temperature
+
+    def set_window_open(self, window_open: bool) -> None:
+        if "windowOpen" not in self.capabilities.can_receive:
+            raise AssertionError("This thermostat does not support the windowOpen attribute")
+        data = [{"attributes": {"windowOpen": window_open}}]
+        self.dirigera_client.patch(route=f"/devices/{self.id}", data=data)
+        self.attributes.window_open = window_open
+
+
+def dict_to_thermostat_x(
+    data: Dict[str, Any], dirigera_client: AbstractSmartHomeHub
+) -> ThermostatX:
+    return ThermostatX(dirigeraClient=dirigera_client, **data)

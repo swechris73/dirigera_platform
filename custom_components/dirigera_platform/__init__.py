@@ -29,6 +29,7 @@ PLATFORMS_TO_SETUP = [  Platform.SWITCH,
                         Platform.SENSOR, 
                         Platform.COVER, 
                         Platform.FAN,
+                        Platform.CLIMATE,
                         Platform.SCENE]
 
 logger = logging.getLogger("custom_components.dirigera_platform")
@@ -262,6 +263,7 @@ async def async_unload_entry(
                     hass.config_entries.async_forward_entry_unload(entry, "sensor"),
                     hass.config_entries.async_forward_entry_unload(entry, "cover"),
                     hass.config_entries.async_forward_entry_unload(entry, "fan"),
+                    hass.config_entries.async_forward_entry_unload(entry, "climate"),
                     hass.config_entries.async_forward_entry_unload(entry, "scene"),
                 ]
             )

@@ -3,7 +3,7 @@ import logging
 from homeassistant import config_entries, core
 
 from .const import DOMAIN, PLATFORM, DISCOVERY_COORDINATOR
-from .base_classes import ikea_outlet_switch_sensor
+from .base_classes import ikea_outlet_switch_sensor, ikea_thermostat_window_open_switch
 from .ikea_gateway import ikea_gateway
 from .base_classes import ikea_starkvind_air_purifier_switch_sensor
 
@@ -19,6 +19,7 @@ async def async_setup_entry(
     platform : ikea_gateway  = hass.data[DOMAIN][PLATFORM]
     
     async_add_entities([ikea_outlet_switch_sensor(x) for x in platform.outlets])
+    async_add_entities([ikea_thermostat_window_open_switch(x) for x in platform.thermostats])
     
     # Add the air_purifier switches
     air_purifier_entities = []

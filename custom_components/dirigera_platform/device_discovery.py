@@ -30,6 +30,7 @@ DEVICE_TYPE_TO_PLATFORM = {
     "lightSensor": "sensor",  # MYGGSPRAY illuminance
     "openCloseSensor": "binary_sensor",
     "waterSensor": "binary_sensor",
+    "thermostat": "climate",
 }
 
 
@@ -184,6 +185,7 @@ class DeviceDiscoveryCoordinator:
                 ikea_motion_sensor_device,
                 ikea_water_sensor_device,
                 ikea_light_sensor_device,
+                ikea_thermostat_device,
                 # HA entity classes (wrap the device wrappers)
                 ikea_outlet_switch_sensor,
                 ikea_blinds_sensor,
@@ -192,6 +194,7 @@ class DeviceDiscoveryCoordinator:
                 ikea_open_close_sensor,
                 ikea_water_sensor,
                 ikea_light_sensor_lux,
+                ikea_thermostat_climate,
             )
             from dirigera.devices.light import dict_to_light
             from dirigera.devices.outlet import dict_to_outlet
@@ -204,6 +207,7 @@ class DeviceDiscoveryCoordinator:
             from .dirigera_lib_patch import (
                 dict_to_controller,
                 dict_to_motion_sensor_x,
+                dict_to_thermostat_x,
             )
 
             if device_type == "light":
@@ -258,6 +262,12 @@ class DeviceDiscoveryCoordinator:
                 sensor = dict_to_open_close_sensor(device_data, self._hub)
                 device_wrapper = ikea_open_close_device(self._hass, self._hub, sensor)
                 return ikea_open_close_sensor(device_wrapper)
+
+            elif device_type == "thermostat":
+                # Thermostat: wrapper -> climate entity (battery/window entities appear after a reload)
+                thermostat = dict_to_thermostat_x(device_data, self._hub)
+                device_wrapper = ikea_thermostat_device(self._hass, self._hub, thermostat)
+                return ikea_thermostat_climate(device_wrapper)
 
             elif device_type == "waterSensor":
                 # Water sensor: wrapper -> HA entity

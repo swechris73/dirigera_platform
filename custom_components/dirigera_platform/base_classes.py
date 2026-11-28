@@ -10,6 +10,7 @@ from homeassistant.helpers.entity import DeviceInfo, Entity, EntityCategory
 from homeassistant.components.fan import FanEntity, FanEntityFeature
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
+from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature, HVACMode
 from homeassistant.const import (
     EVENT_HOMEASSISTANT_STOP,
     PERCENTAGE,
@@ -808,6 +809,76 @@ class ikea_starkvind_air_purifier_switch_sensor(ikea_base_device_sensor, SwitchE
             logger.error(ex)
             raise HomeAssistantError(ex, DOMAIN, "hub_exception")
                     
+class ikea_thermostat_device(ikea_base_device):
+    def __init__(self, hass, hub, json_data):
+        super().__init__(hass, hub, json_data, hub.get_thermostat_by_id)
+        self.skip_update = True
+
+    async def async_set_target_temperature(self, temperature: float):
+        logger.debug(f"thermostat set_target_temperature {temperature}")
+        try:
+            await self._hass.async_add_executor_job(self._json_data.set_target_temperature, temperature)
+        except Exception as ex:
+            logger.error("error encountered setting target temperature on : {}".format(self.name))
+            logger.error(ex)
+            raise HomeAssistantError(ex, DOMAIN, "hub_exception")
+
+    async def async_set_window_open(self, window_open: bool):
+        logger.debug(f"thermostat set_window_open {window_open}")
+        try:
+            await self._hass.async_add_executor_job(self._json_data.set_window_open, window_open)
+        except Exception as ex:
+            logger.error("error encountered setting window_open on : {}".format(self.name))
+            logger.error(ex)
+            raise HomeAssistantError(ex, DOMAIN, "hub_exception")
+
+class ikea_thermostat_climate(ikea_base_device_sensor, ClimateEntity):
+    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_hvac_modes = [HVACMode.HEAT]
+    _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
+    _attr_min_temp = 5.0
+    _attr_max_temp = 30.0
+    _attr_target_temperature_step = 0.5
+
+    def __init__(self, device: ikea_thermostat_device):
+        # No suffix or name prefix, same as the other primary entities
+        super().__init__(device)
+
+    @property
+    def hvac_mode(self):
+        return HVACMode.HEAT
+
+    @property
+    def current_temperature(self):
+        return self._device.thermostat_local_temperature
+
+    @property
+    def target_temperature(self):
+        return self._device.thermostat_temperature_set_point
+
+    async def async_set_temperature(self, **kwargs):
+        temperature = kwargs.get("temperature")
+        if temperature is None:
+            return
+        await self._device.async_set_target_temperature(temperature)
+        self.async_write_ha_state()
+
+class ikea_thermostat_window_open_switch(ikea_base_device_sensor, SwitchEntity):
+    def __init__(self, device: ikea_thermostat_device):
+        super().__init__(device, id_suffix="WO01", name="Window Open", icon="mdi:window-open-variant")
+
+    @property
+    def is_on(self):
+        return self._device.window_open
+
+    async def async_turn_on(self):
+        await self._device.async_set_window_open(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self):
+        await self._device.async_set_window_open(False)
+        self.async_write_ha_state()
+
 class battery_percentage_sensor(ikea_base_device_sensor, SensorEntity):
     def __init__(self, device):
         super().__init__(

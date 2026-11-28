@@ -14,6 +14,7 @@ from .base_classes import (
     ikea_motion_sensor_device, 
     ikea_water_sensor_device,
     ikea_light_sensor_device,
+    ikea_thermostat_device,
 )
 
 from dirigera.devices.scene import Trigger, TriggerDetails, EndTriggerEvent
@@ -33,6 +34,7 @@ class HubDeviceType(Enum):
     MOTION_SENSOR       = "motion_sensor"
     WATER_SENSOR        = "water_sensor"
     LIGHT_SENSOR        = "light_sensor"
+    THERMOSTAT          = "thermostat"
 
 class ikea_gateway:
     def __init__(self):
@@ -105,6 +107,11 @@ class ikea_gateway:
         logger.debug(f"Found {len(light_sensors)} total of all light_sensors devices to setup...")
         self.devices[HubDeviceType.LIGHT_SENSOR] = [ikea_light_sensor_device(hass, hub, x) for x in light_sensors]
 
+        #Thermostats (LILJEBAGGE)
+        thermostats = await hass.async_add_executor_job(hub.get_thermostats)
+        logger.debug(f"Found {len(thermostats)} total of all thermostat devices to setup...")
+        self.devices[HubDeviceType.THERMOSTAT] = [ikea_thermostat_device(hass, hub, x) for x in thermostats]
+
         #Water Sensors
         water_sensors = await hass.async_add_executor_job(hub.get_water_sensors)
         logger.debug(f"Found {len(water_sensors)} total of all water_sensors devices to setup...")
@@ -162,3 +169,7 @@ class ikea_gateway:
     @property
     def water_sensors(self):
         return self.get_devices(HubDeviceType.WATER_SENSOR)
+
+    @property
+    def thermostats(self):
+        return self.get_devices(HubDeviceType.THERMOSTAT)
